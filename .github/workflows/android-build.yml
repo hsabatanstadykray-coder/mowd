@@ -1,0 +1,29 @@
+name: Android APK build
+on:
+  push:
+    paths-ignore:
+      - '.github/workflows/android-build.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Build debug APK
+        run: |
+          if [ -f ./gradlew ]; then chmod +x ./gradlew && ./gradlew assembleDebug --no-daemon; elif [ -f ./android/gradlew ]; then chmod +x ./android/gradlew && ./android/gradlew -p android assembleDebug --no-daemon; elif [ -f ./android/settings.gradle ]; then gradle -p android assembleDebug --no-daemon; elif [ -f ./gradle/wrapper/gradle-wrapper.properties ]; then gradle assembleDebug --no-daemon; else echo 'Gradle Android project not found' && exit 1; fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: apk-ready
+          path: '**/build/outputs/apk/**/*.apk'
+          if-no-files-found: error
+          retention-days: 14
